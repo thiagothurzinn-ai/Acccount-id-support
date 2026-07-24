@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Vídeo Interativo</title>
+</head>
+<body>
+
+<div id="login">
+    <input type="text" id="campoTexto" placeholder="Digite algo...">
+    <button onclick="mostrarVideo()">Enviar e Ver Vídeo</button>
+</div>
+
+<div id="video" style="display:none;">
+    <!-- Substitua o link abaixo pelo link do seu vídeo que você vai subir no Glitch -->
+    <video id="meuVideo" width="100%" controls>
+        <source src="LINK_DO_SEU_VIDEO_AQUI.mp4" type="video/mp4">
+    </video>
+</div>
+
+<div id="mensagensPublicas" style="margin-top: 20px; font-weight: bold;"></div>
+
+<script>
+// COLE SEUS DADOS DO SUPABASE AQUI DENTRO DAS ASPAS:
+const SUPABASE_URL = "SUA_PROJECT_URL_AQUI";
+const SUPABASE_KEY = "SUA_ANON_PUBLIC_KEY_AQUI";
+
+window.onload = carregarMensagens;
+
+function mostrarVideo() {
+    const textoDigitado = document.getElementById("campoTexto").value;
+
+    if (textoDigitado.trim() !== "") {
+        salvarMensagemNoServidor(textoDigitado);
+    }
+
+    document.getElementById("login").style.display = "none";
+    document.getElementById("video").style.display = "block";
+
+    const video = document.getElementById("meuVideo");
+    video.play();
+
+    video.onended = function () {
+        document.getElementById("video").style.display = "none";
+        document.getElementById("login").style.display = "block";
+        carregarMensagens();
+    };
+}
+
+function salvarMensagemNoServidor(texto) {
+    fetch(`${SUPABASE_URL}/rest/v1/mensagens`, {
+        method: 'POST',
+        headers: { 
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+        },
+        body: JSON.stringify({ texto: texto })
+    })
+    .catch(erro => console.error('Erro ao salvar:', erro));
+}
+
+function carregarMensagens() {
+    fetch(`${SUPABASE_URL}/rest/v1/mensagens?select=texto`, {
+        method: 'GET',
+        headers: { 
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+        }
+    })
+    .then(resposta => resposta.json())
+    .then(dados => {
+        const container = document.getElementById("mensagensPublicas");
+        const listaMensagens = dados.map(item => item.texto).join('<br>');
+        container.innerHTML = "<h3>Mensagens de todos os usuários:</h3>" + listaMensagens;
+    })
+    .catch(erro => console.error('Erro ao carregar:', erro));
+}
+</script>
+</body>
+</html>
